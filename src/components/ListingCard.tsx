@@ -7,9 +7,10 @@ import { useAuth } from "@/lib/auth-context";
 import { useT } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { salaryLabel, eligibilityLabels, type Listing } from "@/lib/discovery";
+import type { MatchResult } from "@/lib/cv-match";
 import { toast } from "sonner";
 
-export function ListingCard({ job }: { job: Listing }) {
+export function ListingCard({ job, match }: { job: Listing; match?: MatchResult }) {
   const { user } = useAuth();
   const { lang } = useT();
   const sw = lang === "sw";
@@ -45,7 +46,7 @@ export function ListingCard({ job }: { job: Listing }) {
       <div className="flex items-start gap-3">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-secondary text-primary"><Building2 className="h-5 w-5" /></div>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap gap-2 text-xs text-muted-foreground"><span>{external ? `${sw ? "Kutoka" : "From"} ${job.source_name}` : "KaziLink employer"}</span>{Date.now() - Date.parse(job.discovered_at) < 3 * 86400000 && <Badge variant="secondary">{sw ? "Mpya" : "New"}</Badge>}</div>
+          <div className="flex flex-wrap gap-2 text-xs text-muted-foreground"><span>{external ? `${sw ? "Kutoka" : "From"} ${job.source_name}` : "KaziLink employer"}</span>{Date.now() - Date.parse(job.discovered_at) < 3 * 86400000 && <Badge variant="secondary">{sw ? "Mpya" : "New"}</Badge>}{match && <Badge variant={match.score >= 50 ? "default" : "outline"}>{match.score}% {sw ? "inalingana na CV" : "CV match"}</Badge>}</div>
           <Link to="/jobs/$slug" params={{ slug: detailSlug }} className="mt-1 block break-words text-lg font-semibold text-foreground hover:text-primary">{job.title}</Link>
           <div className="mt-1 text-sm text-muted-foreground">{job.company}</div>
         </div>
@@ -56,6 +57,7 @@ export function ListingCard({ job }: { job: Listing }) {
       </div>
       <div className="mt-2 text-xs text-muted-foreground">{eligibilityLabels[job.eligibility] ?? job.eligibility}</div>
       {pay && <p className="mt-3 text-sm font-medium text-primary">{pay}</p>}
+      {match && match.terms.length > 0 && <p className="mt-2 text-xs text-muted-foreground">{sw ? "Inalingana na CV yako:" : "Matches your CV on:"} {match.terms.join(", ")}</p>}
       <div className="mt-3 flex flex-wrap gap-1">{job.tags?.slice(0, 5).map(tag => <Badge key={tag} variant="outline">{tag}</Badge>)}</div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
         <div className="text-xs text-muted-foreground">{job.published_at && <div>{sw ? "Imechapishwa" : "Posted"} {date(job.published_at)}</div>}<div>{sw ? "Imepatikana" : "Discovered"} {date(job.discovered_at)}</div>{job.deadline && <div>{sw ? "Mwisho" : "Deadline"} {job.deadline}</div>}</div>
